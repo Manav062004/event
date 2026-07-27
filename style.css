@@ -120,7 +120,7 @@ section.reveal.active::after {
 
 /* Remove divider from specific sections to keep the flow clean */
 .hero-section::after,
-#portfolio::after,
+.portfolio::after,
 /* Added to hide after Portfolio */
 .main-footer::after,
 section:last-of-type::after {
@@ -473,6 +473,35 @@ textarea {
     outline: none;
 }
 
+/* Fix browser autofill light background */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #1A1A1A inset !important;
+    -webkit-text-fill-color: #f2cb81 !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Custom Text Selection Highlight */
+::selection {
+    background: var(--gold);
+    color: var(--dark);
+}
+
+::-moz-selection {
+    background: var(--gold);
+    color: var(--dark);
+}
+
 select {
     background: transparent;
 }
@@ -482,7 +511,9 @@ select option {
     color: var(--alana);
 }
 
-input:focus {
+input:focus,
+textarea:focus,
+select:focus {
     border-color: var(--gold);
 }
 

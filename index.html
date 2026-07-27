@@ -179,6 +179,7 @@
                         <span>Singapore</span>
                     </div>
                 </div>
+                <p>hello this is gallary</p>
             </div>
         </section>
 
@@ -203,6 +204,10 @@
                             <div class="input-group">
                                 <label>Email Address</label>
                                 <input type="email" name="email" required placeholder="john@example.com">
+                            </div>
+                            <div class="input-group">
+                                <label>Phone Number</label>
+                                <input type="tel" name="phone" placeholder="+91 1234567890">
                             </div>
                             <div class="input-group">
                                 <label>Event Type</label>
@@ -256,6 +261,11 @@
         </div>
     </footer>
 
+    <!-- EmailJS Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <!-- Supabase Client JS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.48.0/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
     <script src="script.js"></script>
     <script>
         // Initialize Lucide Icons

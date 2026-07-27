@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4. Contact Form Submission (AJAX/Fetch)
+    // 4. Contact Form Submission (Supabase Integration)
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
         contactForm.addEventListener('submit', async (e) => {
@@ -96,25 +96,49 @@ document.addEventListener('DOMContentLoaded', () => {
             submitBtn.disabled = true;
 
             const formData = new FormData(contactForm);
-            const data = Object.fromEntries(formData.entries());
+            const { name, email, phone, type, message } = Object.fromEntries(formData.entries());
 
             try {
-                // Change URL to your hosted backend later
-                const response = await fetch('http://localhost:3000/contact', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-
-                if (response.ok) {
-                    alert("Your inquiry has been received. Our concierge will contact you shortly.");
-                    contactForm.reset();
-                } else {
-                    throw new Error("Server error");
+                const client = supabaseClient || getSupabaseClient();
+                if (!client) {
+                    throw new Error("Supabase library failed to load. Please refresh the page or check your internet connection.");
                 }
+
+                // Insert into Supabase 'inquiries' table
+                const { data, error } = await client
+                    .from('inquiries')
+                    .insert([
+                        { 
+                            name: name, 
+                            email: email, 
+                            phone: phone,
+                            event_type: type, 
+                            message: message 
+                        }
+                    ]);
+
+                if (error) throw error;
+
+                // Send email notification via EmailJS (if configured)
+                if (window.emailjs && typeof EMAILJS_PUBLIC_KEY !== 'undefined' && EMAILJS_PUBLIC_KEY !== 'YOUR_EMAILJS_PUBLIC_KEY') {
+                    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                        name: name,
+                        email: email,
+                        phone: phone,
+                        event_type: type,
+                        message: message
+                    }).then(() => {
+                        console.log("Email notification sent successfully via EmailJS");
+                    }).catch((err) => {
+                        console.error("EmailJS notification error:", err);
+                    });
+                }
+
+                alert("Your inquiry has been received. Our concierge will contact you shortly.");
+                contactForm.reset();
             } catch (error) {
                 console.error("Submission error:", error);
-                alert("Deepest apologies. There was a temporary glitch. Please email us directly.");
+                alert(error.message || "Deepest apologies. There was a temporary glitch. Please email us directly.");
             } finally {
                 submitBtn.innerText = originalText;
                 submitBtn.disabled = false;
