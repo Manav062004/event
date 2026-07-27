@@ -289,7 +289,7 @@ section:last-of-type::after {
 }
 
 .hero-actions {
-    margin-top: 18rem;
+    margin-top: 3rem;
 }
 
 .btn-primary {
@@ -465,15 +465,16 @@ input,
 select,
 textarea {
     width: 100%;
-    background: transparent;
+    background: transparent !important;
     border: none;
     border-bottom: 1px solid var(--muted-grey);
     padding: 0.8rem 0;
     color: var(--alana);
     outline: none;
+    color-scheme: dark;
 }
 
-/* Fix browser autofill light background */
+/* Bulletproof Fix for Mobile Chrome / Safari Autofill Light Background */
 input:-webkit-autofill,
 input:-webkit-autofill:hover, 
 input:-webkit-autofill:focus,
@@ -486,9 +487,11 @@ select:-webkit-autofill,
 select:-webkit-autofill:hover,
 select:-webkit-autofill:focus,
 select:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #1A1A1A inset !important;
+    -webkit-box-shadow: 0 0 0px 1000px #1A1A1A inset !important;
+    box-shadow: 0 0 0px 1000px #1A1A1A inset !important;
     -webkit-text-fill-color: #f2cb81 !important;
-    transition: background-color 5000s ease-in-out 0s;
+    caret-color: #f2cb81 !important;
+    transition: background-color 500000s ease-in-out 0s;
 }
 
 /* Custom Text Selection Highlight */
@@ -632,8 +635,18 @@ select:focus {
         padding: 2.5rem 1.5rem;
     }
 
+    .hero-section {
+        height: 100dvh;
+        min-height: 550px;
+        padding: 0 1.5rem;
+    }
+
     .hero-title {
-        font-size: 3.5rem;
+        font-size: 3rem;
+    }
+
+    .hero-actions {
+        margin-top: 2rem;
     }
 
     section::after {
@@ -643,21 +656,56 @@ select:focus {
     }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
+    .hero-section {
+        height: 100dvh;
+        min-height: 500px;
+    }
+
     .hero-title {
         font-size: 2.5rem;
+    }
+
+    .hero-subtitle {
+        font-size: 0.95rem;
+        margin-bottom: 2rem;
     }
 
     .hero-actions {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 1.2rem;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        width: 100%;
     }
 
+    .btn-primary,
     .btn-secondary {
-        margin-left: 0;
-        margin-top: 0.5rem;
-        display: inline-block;
+        width: 85%;
+        max-width: 300px;
+        text-align: center;
+        margin-left: 0 !important;
+        padding: 1rem 1.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-title {
+        font-size: 2.2rem;
+    }
+
+    .eyebrow {
+        letter-spacing: 4px;
+        font-size: 0.7rem;
+    }
+
+    .hero-actions {
+        gap: 0.8rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+        width: 100%;
     }
 }
