@@ -83,62 +83,102 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4. Contact Form Submission (Supabase Integration)
+    // 4. Contact Form Submission (Supabase + EmailJS Integration)
+    function setFormStatus(form, text, isError = false) {
+        let statusEl = form.querySelector('.form-status');
+        if (!statusEl) {
+            statusEl = document.createElement('p');
+            statusEl.className = 'form-status';
+            statusEl.setAttribute('role', 'status');
+            statusEl.setAttribute('aria-live', 'polite');
+            form.appendChild(statusEl);
+        }
+        statusEl.textContent = text;
+        statusEl.classList.toggle('is-error', isError);
+        statusEl.classList.toggle('is-success', !isError && Boolean(text));
+    }
+
+    async function submitInquiryToSupabase(payload) {
+        const client = supabaseClient || getSupabaseClient();
+        if (!client) {
+            throw new Error('Supabase library failed to load. Please refresh the page or check your internet connection.');
+        }
+
+        const { error } = await client.from('inquiries').insert([payload]);
+        if (!error) return;
+
+        // Fallback if the Supabase 'inquiries' table was created without a 'phone' column
+        const isMissingPhoneCol = error.code === 'PGRST204' || /\bphone\b/i.test(error.message || '');
+        if (!isMissingPhoneCol) throw error;
+
+        const fallbackMessage = payload.phone
+            ? `${payload.message ? payload.message + '\n\n' : ''}Phone: ${payload.phone}`
+            : payload.message;
+
+        const { error: retryError } = await client.from('inquiries').insert([{
+            name: payload.name,
+            email: payload.email,
+            event_type: payload.event_type,
+            message: fallbackMessage
+        }]);
+        if (retryError) throw retryError;
+    }
+
+    async function sendInquiryEmail(payload) {
+        if (!window.emailjs || typeof EMAILJS_PUBLIC_KEY === 'undefined' || EMAILJS_PUBLIC_KEY === 'YOUR_EMAILJS_PUBLIC_KEY') {
+            return false;
+        }
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, payload);
+        return true;
+    }
+
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
         contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
-            // UI Feedback
-            const submitBtn = contactForm.querySelector('button');
+
+            const submitBtn = contactForm.querySelector('button[type="submit"]');
             const originalText = submitBtn.innerText;
-            submitBtn.innerText = "SENDING...";
+            submitBtn.innerText = 'SENDING...';
             submitBtn.disabled = true;
+            setFormStatus(contactForm, '');
 
             const formData = new FormData(contactForm);
-            const { name, email, phone, type, message } = Object.fromEntries(formData.entries());
+            const raw = Object.fromEntries(formData.entries());
+            const payload = {
+                name: (raw.name || '').trim(),
+                email: (raw.email || '').trim(),
+                phone: (raw.phone || '').trim(),
+                event_type: (raw.type || '').trim(),
+                message: (raw.message || '').trim()
+            };
 
             try {
-                const client = supabaseClient || getSupabaseClient();
-                if (!client) {
-                    throw new Error("Supabase library failed to load. Please refresh the page or check your internet connection.");
+                const [dbResult, emailResult] = await Promise.allSettled([
+                    submitInquiryToSupabase(payload),
+                    sendInquiryEmail(payload)
+                ]);
+
+                const dbOk = dbResult.status === 'fulfilled';
+                const emailOk = emailResult.status === 'fulfilled' && emailResult.value === true;
+
+                if (!dbOk) {
+                    console.error('Supabase submission error:', dbResult.reason);
+                }
+                if (emailResult.status === 'rejected') {
+                    console.error('EmailJS notification error:', emailResult.reason);
                 }
 
-                // Insert into Supabase 'inquiries' table
-                const { data, error } = await client
-                    .from('inquiries')
-                    .insert([
-                        { 
-                            name: name, 
-                            email: email, 
-                            phone: phone,
-                            event_type: type, 
-                            message: message 
-                        }
-                    ]);
-
-                if (error) throw error;
-
-                // Send email notification via EmailJS (if configured)
-                if (window.emailjs && typeof EMAILJS_PUBLIC_KEY !== 'undefined' && EMAILJS_PUBLIC_KEY !== 'YOUR_EMAILJS_PUBLIC_KEY') {
-                    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-                        name: name,
-                        email: email,
-                        phone: phone,
-                        event_type: type,
-                        message: message
-                    }).then(() => {
-                        console.log("Email notification sent successfully via EmailJS");
-                    }).catch((err) => {
-                        console.error("EmailJS notification error:", err);
-                    });
+                if (dbOk || emailOk) {
+                    setFormStatus(contactForm, 'Your inquiry has been received. Our concierge will contact you shortly.');
+                    contactForm.reset();
+                } else {
+                    const reason = dbResult.reason || emailResult.reason;
+                    const message = (reason && reason.message)
+                        ? reason.message
+                        : 'Deepest apologies. There was a temporary glitch. Please email us directly.';
+                    setFormStatus(contactForm, message, true);
                 }
-
-                alert("Your inquiry has been received. Our concierge will contact you shortly.");
-                contactForm.reset();
-            } catch (error) {
-                console.error("Submission error:", error);
-                alert(error.message || "Deepest apologies. There was a temporary glitch. Please email us directly.");
             } finally {
                 submitBtn.innerText = originalText;
                 submitBtn.disabled = false;
