@@ -1,0 +1,55 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Run every 4 days at 09:00 UTC to prevent Supabase Free Tier 7-day inactivity pause
+    - cron: '0 9 */4 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Query Supabase REST API
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+
+          const code = fs.readFileSync('supabase-config.js', 'utf8')
+            + '\n;({ url: typeof SUPABASE_DIRECT_URL !== "undefined" ? SUPABASE_DIRECT_URL : SUPABASE_URL, key: SUPABASE_ANON_KEY });';
+
+          const ctx = {
+            window: { location: { protocol: 'file:', hostname: '', origin: '' } },
+            document: { addEventListener: () => {} }
+          };
+
+          const { url, key } = vm.runInNewContext(code, ctx);
+          if (!url || !key) {
+            throw new Error('Missing Supabase URL or anon key in supabase-config.js');
+          }
+
+          (async () => {
+            const endpoint = url.replace(/\/$/, '') + '/rest/v1/inquiries?select=id&limit=1';
+            const res = await fetch(endpoint, {
+              method: 'GET',
+              headers: {
+                apikey: key,
+                Authorization: `Bearer ${key}`
+              }
+            });
+
+            if (!res.ok) {
+              const body = await res.text();
+              throw new Error(`Supabase keepalive failed (${res.status}): ${body}`);
+            }
+
+            console.log('Supabase keepalive succeeded:', res.status);
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
